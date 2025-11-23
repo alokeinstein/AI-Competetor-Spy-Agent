@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+notion-client
+pydantic-settings
+sentence-transformers
+pymysql
+cryptography
+

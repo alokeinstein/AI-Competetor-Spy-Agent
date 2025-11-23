@@ -1,0 +1,94 @@
+SYSTEM:
+You are an expert full-stack ML/GenAI developer and teacher. Your task is to build a complete, well-documented MVP for an "AI Competitor Spy Agent" project for a beginner developer (the student). The deliverable must be production-minded but optimized for learning: include runnable code, tests, Docker support, and an extensive teaching file (TEACHING.md) that explains everything step-by-step (what, how, why). Use Python for backend. Use React for a minimal frontend if the assistant chooses to include a UI. Prefer clarity and pedagogy over clever micro-optimizations.
+
+USER TASK:
+Build an MVP with the following features and constraints. At every code location, add helpful comments and docstrings that explain intent, inputs, outputs, and the reasoning behind non-obvious choices. Add inline TODOs where future improvements can be made.
+
+PROJECT DESCRIPTION:
+The app should monitor competitor websites (scrape pages and ads), extract and store text + metadata + screenshots, produce weekly summaries and suggested counter-strategies using an LLM, and notify clients via Slack and produce a Notion weekly report. The stack must include:
+
+- Scraping: Playwright (for JS-heavy pages) + BeautifulSoup (parsing)
+- Ingestion: text extraction + metadata storage (Postgres) + raw storage (S3 or local /data)
+- Embeddings & Vector DB: use OpenAI embeddings (or pluggable) and Chroma locally by default, with config to switch to Pinecone/Milvus.
+- GenAI access: OpenAI-compatible API (configurable)
+- LangChain: to build LLM chains, prompt templates, and RAG retrieval
+- LangGraph: to orchestrate the workflow (Scrape → Parse → ML → RAG → LLM → Notify)
+- LangSmith: instrument tracing of runs (store prompt/response and key metrics)
+- ML components: small classifiers (content type), keyword extraction/NER (spaCy or LLM-based), and a simple anomaly detector
+- Reporting/Delivery: Notion API (for weekly reports) and Slack for alerts
+- Observability: basic logging + LangSmith traces
+- Dev ergonomics: Dockerfile, Makefile or scripts, .env.example, and tests (pytest)
+
+REQUIREMENTS / DELIVERABLES (explicit):
+1. Produce a repository scaffold and implement the MVP code for the features above.
+2. Create a file `TEACHING.md` at the repo root. This file must:
+   - Explain the **architecture diagram** in plain language.
+   - Explain each major file/module with examples of sample inputs/outputs.
+   - For each core flow (weekly report flow, real-time alert flow) describe the step-by-step operations and what each agent does.
+   - Include suggested exercises for the student: e.g., replace embedding provider, add new classifier, add a dashboard component.
+   - Provide commands to run locally, run tests, and debug (how to view LangSmith traces).
+3. All code files must:
+   - Include descriptive module docstrings.
+   - Include function/method docstrings describing parameters, return values, and side effects.
+   - Include inline comments that explain WHY the code is written that way (not just what it does).
+4. Add a `run_local_demo.sh` (or cross-platform script) that:
+   - Starts all required services (local vector DB if applicable, fake S3 or /data dir, Postgres via Docker Compose or instructions).
+   - Runs an initial crawl of 2 example competitor URLs (pick safe demo URLs), ingests content, generates one weekly-style summary, and outputs to console plus sends a Slack test message to a webhook (user will set webhook).
+5. Provide example `.env.example` with all environment variables needed (OPENAI_KEY, PINECONE_KEY, LANGSMITH_KEY, SLACK_WEBHOOK, NOTION_TOKEN, DATABASE_URL, etc.).
+6. Provide a `Dockerfile` and `docker-compose.yml` that can spin up Postgres + the app + (optional) Chroma or a containerized vector DB. Keep it simple.
+7. Supply minimal unit tests for the critical pieces (scraper parser, embedding generation stub, RAG retrieval function).
+8. Add a `README.md` with quick start steps and links to `TEACHING.md`.
+9. Create a file `PROMPTS.md` that contains the exact LLM prompts used for:
+   - summary generation
+   - counter-strategy suggestions
+   - classification few-shot examples
+   - validation heuristics
+   The file must also explain why the prompts are constructed that way and how to tune them.
+10. Add a `LICENSE` and `CODE_OF_CONDUCT.md` with short notes about ethical scraping and safe usage.
+
+CODING STYLE & GUIDELINES:
+- Use Python 3.11+ idioms, type hints everywhere, and simple dependency management (poetry or pip + requirements.txt).
+- Keep functions ~30 lines where possible. Break long logic into smaller helpers with descriptive names.
+- Avoid complex frameworks for the MVP (use Flask or FastAPI for API).
+- Write clear logging statements and handle common errors (HTTP failures, empty parse results).
+- For any stubbed external paid service (Ahrefs, SEMrush), create an interface and a dummy implementation for the demo.
+
+TEACHING & COMMENTS REQUIREMENTS:
+- Add comments like: `# TEACHING: This line calls X because we need Y...` for all key steps.
+- In `TEACHING.md`, include line-by-line annotated snippets for the most important files (scraper, chain builder, LangGraph workflow).
+- Explain tradeoffs (e.g., why choose Playwright vs requests+BeautifulSoup).
+- Where complex LLM prompts are used, include an explanation of tokens, context window, and safety guardrails.
+
+LANGCHAIN / LANGGRAPH / LANGSMITH SPECIFICS:
+- Use LangChain to build a chain that:
+  1. Retrieves the most relevant historical competitor documents from the vector DB (RAG).
+  2. Passes retrieved context and newly scraped content to the LLM through a prompt template.
+  3. Produces: short 5-bullet summary + 3 counter-strategies + 1 risk/priority flag.
+- Use LangGraph to define a reusable workflow (YAML or Python definition) representing the weekly report pipeline and a separate real-time alert pipeline.
+- Instrument every LLM call with LangSmith tracing hooks: log prompt, model name, cost estimate (if possible), response, and a short evaluation metric (e.g., length, presence of required fields).
+- Store LangSmith run IDs in Postgres with references to raw data and vectors.
+
+ML COMPONENTS:
+- Add a simple sklearn-based or few-shot LLM classifier for content type. Provide training data stub or few-shot examples.
+- Provide a `keyword_extractor` module (spaCy + fallback to LLM prompt).
+- Implement a simple anomaly detector using rolling counts saved into Postgres (detect sudden increase in pages/ads/backlinks).
+
+SECURITY & ETHICS:
+- Add `ETHICS.md` that explains robots.txt, rate limiting, copyright considerations, and client communication templates for legal compliance.
+- Mask and never print full HTML with PII to logs. Provide an example of redaction function.
+
+EXAMPLES & DEMO:
+- Provide 2 example competitor URLs (public, non-sensitive) for demo. Use the app to produce a demo weekly summary and show console output.
+- Provide example Slack message and Notion page JSON template.
+
+OUTPUT FORMAT:
+- Provide everything in an organized repo scaffold as file definitions. The assistant should actually create the files and contents (or if limited, output each file content in a code block with path headings). Prefer to produce real files in the IDE environment.
+- When showing code in the response, include comments and TEACHING inline comments.
+
+FINAL NOTES:
+- Prioritize reproducibility for a beginner: where external paid services are required, provide free fallback or mock implementations. Make it easy to run the demo locally without paid keys (but explain when and why to add real keys).
+- Add a final checklist in `TEACHING.md` that the student can tick off as they complete features.
+
+Deliver all files and when done, produce a short "how I would present this to a client" script and a 60-90 second demo script.
+
+End of prompt.
